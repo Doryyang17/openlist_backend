@@ -1,6 +1,6 @@
 # OpenList 个人定制后端
 
-基于 OpenList 的个人定制后端，初始基线为 [v4.2.7](https://github.com/OpenListTeam/OpenList/tree/v4.2.7)，当前同步至上游 main 的 [`f2dcf4a8`](https://github.com/OpenListTeam/OpenList/commit/f2dcf4a86be90c5ca9210fd3e2c464be87a94e1a)。保留上游 Git 历史、Go 模块路径与许可证，集中维护账号收藏等二开功能。本项目独立维护，不是 OpenList 官方发行版。
+基于 OpenList 的个人定制后端，初始基线为 [v4.2.7](https://github.com/OpenListTeam/OpenList/tree/v4.2.7)，当前同步至上游 main 的 [`7c26f101`](https://github.com/OpenListTeam/OpenList/commit/7c26f1012c2951441233dce4ef309753fc76165d)。保留上游 Git 历史、Go 模块路径与许可证，集中维护账号收藏等二开功能。本项目独立维护，不是 OpenList 官方发行版。
 
 配套前端为 [openlist_front](https://github.com/Doryyang17/openlist_front)（需要仓库访问权限），初始基线为 OpenList-Frontend v4.2.6。前后端分别维护源码和提交；收藏界面与接口需要配套使用。
 
@@ -26,6 +26,11 @@
 ## 二开编年史
 
 按日期倒序记录定制功能、修复与基线变化。上游版本号表示源码来源，不等同于二开版本已经发布或部署；配套前端的早期定制历史在其 README 中维护。
+
+### 2026-11-22
+
+- **同步上游 main**：合并 `de1cdb3a`、`9f170a9a` 和 `7c26f101`，纳入飞书 SSO 登录及回归测试、Quark 文件内容哈希字段修正，并移除上游已弃用的 Lite 构建与 Docker 镜像流程。
+- **保留二开历史与能力**：使用 merge 保留账号收藏、视频观看历史及此前全部二开提交；数据库迁移、账号隔离、权限检查和配套前端协议未改动。
 
 ### 2026-11-17 · 账号视频观看历史
 
