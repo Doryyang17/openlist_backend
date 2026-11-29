@@ -8,6 +8,7 @@
 
 | 功能            | 使用行为                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------ |
+| 全站界面皮肤    | 新增全局公共设置项 `site_skin`（`default`/`ledger`，默认 `default`），仅真实管理员可写，写入校验合法取值与元数据。 |
 | 视频观看历史    | 按账号和虚拟路径保存视频进度与最后观看时间，分页查询；版本校验阻止过期写入，复用文件权限。 |
 | 账号收藏        | 文件和文件夹均可收藏，绑定当前登录账号并持久化到既有数据库；游客不可用。                   |
 | 收藏列表        | 支持名称字面包含筛选、文件／目录筛选与服务端分页，按收藏时间和 ID 倒序排列。               |
@@ -26,6 +27,12 @@
 ## 二开编年史
 
 按日期倒序记录定制功能、修复与基线变化。上游版本号表示源码来源，不等同于二开版本已经发布或部署；配套前端的早期定制历史在其 README 中维护。
+
+### 2026-11-28 · 全站界面皮肤设置（配套前端 0.2.7）
+
+- 新增全局公开设置项 `site_skin`（`default`/`ledger`，默认 `default`），走既有 `setting` 初始化、公共设置 `/api/public/settings` 读取与管理员鉴权 `/api/admin/setting/save` 通道持久化。
+- 增加服务端设置钩子校验：拒绝非法皮肤取值（返回 `400`），并锁定 `type`/`options`/`group`/`flag` 元数据不被篡改。
+- 新增 `server/handles/site_skin_setting_test.go` 端到端测试，覆盖公开读取、游客／普通用户写拦截（403）、管理员非法值校验（400）、持久化与默认重置。
 
 ### 2026-11-22
 
@@ -69,6 +76,9 @@
 ```sh
 # 收藏专项：临时 SQLite、账号隔离、并发与迁移
 GOMAXPROCS=1 go test -p 1 -mod=readonly -tags=jsoniter ./internal/db ./server/handles -run 'TestFavorite' -count=1
+
+# 全站界面皮肤设置：公共读取、管理员鉴权与写入校验
+GOMAXPROCS=1 go test -p 1 -mod=readonly -tags=jsoniter ./server/handles -run 'TestSiteSkin' -count=1
 
 # 当前主机编译，不下载或替换前端
 GOMAXPROCS=1 go build -p 1 -mod=readonly -tags=jsoniter -o ./bin/openlist-dev .

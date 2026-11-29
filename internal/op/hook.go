@@ -35,6 +35,8 @@ func HandleObjsUpdateHook(ctx context.Context, parent string, objs []model.Obj) 
 // Setting
 type SettingItemHook func(item *model.SettingItem) error
 
+var ErrInvalidSetting = errors.New("invalid setting value")
+
 var settingItemHooks = map[string]SettingItemHook{
 	conf.VideoTypes: func(item *model.SettingItem) error {
 		conf.SlicesMap[conf.VideoTypes] = strings.Split(item.Value, ",")
@@ -95,6 +97,23 @@ var settingItemHooks = map[string]SettingItemHook{
 		}
 		item.Value = strconv.Itoa(size)
 		return nil
+	},
+	conf.SiteSkin: func(item *model.SettingItem) error {
+		val := strings.TrimSpace(item.Value)
+		switch val {
+		case "default", "ledger":
+			item.Value = val
+			item.Type = conf.TypeSelect
+			item.Options = "default,ledger"
+			item.Group = model.GLOBAL
+			item.Flag = model.PUBLIC
+			if item.Help == "" {
+				item.Help = "Site-wide interface skin for all users"
+			}
+			return nil
+		default:
+			return fmt.Errorf("%w: invalid site_skin %q, must be one of default, ledger", ErrInvalidSetting, item.Value)
+		}
 	},
 }
 

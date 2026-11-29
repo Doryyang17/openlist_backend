@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"errors"
 	"sort"
 	"strconv"
 	"strings"
@@ -54,7 +55,11 @@ func SaveSettings(c *gin.Context) {
 		return
 	}
 	if err := op.SaveSettingItems(req); err != nil {
-		common.ErrorResp(c, err, 500)
+		code := 500
+		if errors.Is(err, op.ErrInvalidSetting) {
+			code = 400
+		}
+		common.ErrorResp(c, err, code)
 	} else {
 		common.SuccessResp(c)
 		static.UpdateIndex()

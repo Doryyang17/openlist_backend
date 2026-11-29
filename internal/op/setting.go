@@ -158,7 +158,7 @@ func SaveSettingItems(items []model.SettingItem) error {
 			item.Value = it.Value
 		}
 		if ok, err := HandleSettingItemHook(item); ok && err != nil {
-			return fmt.Errorf("failed to execute hook on %s: %+v", item.Key, err)
+			return fmt.Errorf("failed to execute hook on %s: %w", item.Key, err)
 		}
 	}
 	err := db.SaveSettingItems(items)
@@ -176,7 +176,7 @@ func SaveSettingItem(item *model.SettingItem) (err error) {
 	}
 	// hook
 	if _, err := HandleSettingItemHook(item); err != nil {
-		return fmt.Errorf("failed to execute hook on %s: %+v", item.Key, err)
+		return fmt.Errorf("failed to execute hook on %s: %w", item.Key, err)
 	}
 	// update
 	if err = db.SaveSettingItem(item); err != nil {

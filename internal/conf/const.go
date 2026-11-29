@@ -60,6 +60,7 @@ const (
 	HandleHookAfterWriting  = "handle_hook_after_writing"
 	HandleHookRateLimit     = "handle_hook_rate_limit"
 	IgnoreSystemFiles       = "ignore_system_files"
+	SiteSkin                = "site_skin"
 
 	// transfer seeds
 	SeedSiteURL             = "seed_site_url"
