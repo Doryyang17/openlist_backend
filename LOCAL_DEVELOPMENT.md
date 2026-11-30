@@ -27,11 +27,10 @@ GOTOOLCHAIN=go1.27.3 GOMAXPROCS=1 go build -p 1 -mod=readonly -tags=jsoniter -o 
 ```sh
 python3 scripts/local-env.py backend-build --source ../backend
 python3 scripts/local-env.py restart backend
-python3 scripts/local-env.py start frontend
 python3 scripts/local-env.py check
 ```
 
-默认 QA 使用 `~/openlist-dev/` 数据目录、后端 `127.0.0.1:5245` 和前端 `127.0.0.1:5173`。`backend-build` 编译本仓库，备份 QA SQLite 与配置，并选择源码后端；它不会自行重启服务。后续 `restart backend` 切换测试程序，`check` 检查直连与 Vite 同源代理的登录和收藏协议。
+固定 QA 使用独立数据目录；网页、API 和文件共用一个入口。开发热更新服务按需启动，实际验收地址以 `python3 scripts/local-env.py status` 为准。`backend-build` 编译本仓库，备份 QA SQLite 与配置，并选择源码后端；它不会自行重启服务。后续 `restart backend` 切换测试程序，`check` 检查已配置的 QA 入口、登录和收藏协议。
 
 这些目录和端口是开发工具默认值，不代表稳定实例。凭据、token、数据库、日志及实际局域网地址只留在本机；开发测试不复用稳定数据。重启后端后，内存中的登录 token 失效，需要重新登录；收藏仍保存在数据库。
 
@@ -46,6 +45,12 @@ GOMAXPROCS=1 go test -p 1 -mod=readonly -tags=jsoniter ./internal/db ./server/ha
 `python3 scripts/qa-favorites.py` 需要已经初始化的独立 QA 环境及 `/sandbox` 合成文件挂载。该脚本会创建合成账号、文件和元信息，并删除本次专用测试账号；不会清理已有 QA 数据。运行前阅读脚本和接口文档，不用于稳定实例。
 
 2026-11-03 同步上游后，`internal/db` 与 `server/handles` 完整包测试通过，初始基线的搜索用例 `TestIsSearchNodeAccessible/outside_base_path` 失败记录已消除。MySQL/PostgreSQL、真实手机、生产迁移和 Linux 镜像／数据卷恢复仍需验收。
+
+## 全站皮肤设置检查
+
+```sh
+GOMAXPROCS=1 go test -p 1 -mod=readonly -tags=jsoniter ./server/handles -run 'TestSiteSkin' -count=1
+```
 
 ## 同步上游
 
@@ -62,7 +67,7 @@ git rev-list --left-right --count HEAD...upstream/main
 
 fetch 只更新远端引用，不自动合并。按需获取目标发布 tag，不强制覆盖上游可能移动的 beta 标签。
 
-同步官方版本时，在独立升级分支审查旧基线到目标 tag 的 diff，再显式合并。保留二开提交，不用 reset 或强制推送替代合并；即使没有文本冲突，也需复核认证、路径、权限、数据库迁移和文件接口。功能历史记录在 README，不手工维护第二份源码补丁。
+同步官方版本时，在独立升级分支审查旧基线到目标 tag 的 diff，再显式合并。保留二开提交，不用 reset 或强制推送替代合并；即使没有文本冲突，也需复核认证、路径、权限、数据库迁移和文件接口。功能历史记录在 [CHANGELOG.md](CHANGELOG.md)，不手工维护第二份源码补丁。
 
 ## 构建与发布边界
 
