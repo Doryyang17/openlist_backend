@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/OpenListTeam/OpenList/v4/internal/conf"
@@ -31,7 +32,9 @@ import (
 type Local struct {
 	model.Storage
 	Addition
-	mkdirPerm int32
+	mkdirPerm    int32
+	thumbMu      sync.Mutex
+	activeThumbs map[*thumbCapture]struct{}
 
 	// directory size data
 	directoryMap DirectoryMap
@@ -126,6 +129,8 @@ func (d *Local) Init(ctx context.Context) error {
 }
 
 func (d *Local) Drop(ctx context.Context) error {
+	// Storage updates unmarshal into the same Addition; older payloads omit this opt-in.
+	d.PrivateVideoThumbs = false
 	return nil
 }
 
@@ -161,7 +166,17 @@ func (d *Local) FileInfoToObj(ctx context.Context, f fs.FileInfo, reqPath string
 				RawQuery: url.Values{"type": {"thumb"}, "sign": {sign.Sign(stdpath.Join(reqPath, f.Name()))}}.Encode(),
 			}
 		}
-		thumb = common.GetApiUrl(ctx) + base.JoinPath(url.PathEscape(f.Name())).String()
+		u := base.JoinPath(url.PathEscape(f.Name()))
+		if d.privateThumb(f.Name()) {
+			q := u.Query()
+			version := d.thumbVersion(f.Size(), f.ModTime())
+			if ts := times.Get(f); ts.HasChangeTime() {
+				version += ":" + strconv.FormatInt(ts.ChangeTime().UnixNano(), 10)
+			}
+			q.Set("v", version)
+			u.RawQuery = q.Encode()
+		}
+		thumb = common.GetApiUrl(ctx) + u.String()
 	}
 	isFolder := f.IsDir() || isSymlinkDir(f, fullPath)
 	var size int64
@@ -241,11 +256,15 @@ func (d *Local) Link(ctx context.Context, file model.Obj, args model.LinkArgs) (
 	if args.Type == "thumb" && utils.Ext(file.GetName()) != "svg" {
 		var buf *bytes.Buffer
 		var thumbPath *string
-		err := d.thumbTokenBucket.Do(ctx, func() error {
-			var err error
-			buf, thumbPath, err = d.getThumb(ctx, file)
-			return err
-		})
+		var err error
+		if d.privateThumb(file.GetName()) {
+			buf, err = videoThumbnails.load(ctx, d, file, d.generateThumb)
+		} else {
+			err = d.thumbTokenBucket.Do(ctx, func() error {
+				buf, thumbPath, err = d.getThumb(ctx, file)
+				return err
+			})
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -304,6 +323,8 @@ func (d *Local) Move(ctx context.Context, srcObj, dstDir model.Obj) error {
 		return errs.NotImplement
 	}
 	if err == nil {
+		d.forgetVideoThumb(srcPath, srcObj.IsDir())
+		d.forgetVideoThumb(dstPath, srcObj.IsDir())
 		srcParent := filepath.Dir(srcPath)
 		dstParent := filepath.Dir(dstPath)
 		if d.directoryMap.Has(srcParent) {
@@ -325,6 +346,9 @@ func (d *Local) Rename(ctx context.Context, srcObj model.Obj, newName string) er
 	if err != nil {
 		return err
 	}
+
+	d.forgetVideoThumb(srcPath, srcObj.IsDir())
+	d.forgetVideoThumb(dstPath, srcObj.IsDir())
 
 	if srcObj.IsDir() {
 		if d.directoryMap.Has(srcPath) {
@@ -350,6 +374,8 @@ func (d *Local) Copy(_ context.Context, srcObj, dstDir model.Obj) error {
 	if err = d.tryCopy(srcPath, dstPath, info); err != nil {
 		return err
 	}
+
+	d.forgetVideoThumb(dstPath, srcObj.IsDir())
 
 	if d.directoryMap.Has(filepath.Dir(dstPath)) {
 		d.directoryMap.UpdateDirSize(filepath.Dir(dstPath))
@@ -404,6 +430,7 @@ func (d *Local) Remove(ctx context.Context, obj model.Obj) error {
 	if err != nil {
 		return err
 	}
+	d.forgetVideoThumb(obj.GetPath(), obj.IsDir())
 	if !obj.IsDir() {
 		d.removeThumbCache(obj.GetPath())
 	}
@@ -431,6 +458,7 @@ func (d *Local) Put(ctx context.Context, dstDir model.Obj, stream model.FileStre
 	}
 	defer func() {
 		_ = out.Close()
+		d.forgetVideoThumb(fullPath, false)
 		if errors.Is(err, context.Canceled) {
 			_ = os.Remove(fullPath)
 		}

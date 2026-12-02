@@ -153,24 +153,37 @@ func (d *Local) getThumb(ctx context.Context, file model.Obj) (*bytes.Buffer, *s
 			return nil, &thumbPath, nil
 		}
 	}
+	buf, err := d.generateThumb(ctx, fullPath, file.GetName())
+	if err != nil {
+		return nil, nil, err
+	}
+	if d.ThumbCacheFolder != "" {
+		if err := os.WriteFile(d.thumbCachePath(fullPath), buf.Bytes(), 0o666); err != nil {
+			return nil, nil, err
+		}
+	}
+	return buf, nil, nil
+}
+
+func (d *Local) generateThumb(ctx context.Context, fullPath, name string) (*bytes.Buffer, error) {
 	var srcBuf *bytes.Buffer
-	typeName := utils.GetFileType(file.GetName())
+	typeName := utils.GetFileType(name)
 	if typeName == conf.VIDEO {
 		videoBuf, err := d.GetSnapshot(fullPath)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		srcBuf = videoBuf
-	} else if d.supportsPDFThumbnail(file.GetName()) {
+	} else if d.supportsPDFThumbnail(name) {
 		pdfBuf, err := renderPDFThumbnail(ctx, fullPath)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		srcBuf = pdfBuf
 	} else {
 		imgData, err := os.ReadFile(fullPath)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		imgBuf := bytes.NewBuffer(imgData)
 		srcBuf = imgBuf
@@ -178,21 +191,15 @@ func (d *Local) getThumb(ctx context.Context, file model.Obj) (*bytes.Buffer, *s
 
 	image, err := imaging.Decode(srcBuf, imaging.AutoOrientation(true))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	thumbImg := imaging.Resize(image, 144, 0, imaging.Lanczos)
 	var buf bytes.Buffer
 	err = imaging.Encode(&buf, thumbImg, imaging.PNG)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	if d.ThumbCacheFolder != "" {
-		err = os.WriteFile(d.thumbCachePath(fullPath), buf.Bytes(), 0o666)
-		if err != nil {
-			return nil, nil, err
-		}
-	}
-	return &buf, nil, nil
+	return &buf, nil
 }
 
 type DirectoryMap struct {
