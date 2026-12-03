@@ -2,6 +2,10 @@
 
 按日期倒序记录后端功能、修复与上游基线变化。界面变更见[前端迭代记录](https://github.com/Doryyang17/openlist_front/blob/main/CHANGELOG.md)。
 
+### 2026-12-02 · 0.2.15 小说阅读模式
+
+- 新增按账号和虚拟路径保存 TXT [阅读进度](docs/reading-progress.md)的接口，检测文件版本变化及跨设备写入冲突。
+
 ### 2026-12-02 · 0.2.14 网格视频缩略图
 
 - Local 驱动可按挂载把视频截帧存入应用数据目录的独立 SQLite。缩略图命中跳过视频解码；按文件版本与截帧位置更新，同名覆盖、移动及删除主动清理，失败短时退避。[配置与备份](docs/video-thumbnail-cache.md)。

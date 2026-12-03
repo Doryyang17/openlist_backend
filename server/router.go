@@ -93,6 +93,9 @@ func Init(e *gin.Engine) {
 	history.POST("/get", handles.GetWatchHistory)
 	history.POST("/progress", handles.SaveWatchHistory)
 	history.POST("/resolve", handles.ResolveWatchHistory)
+	reading := auth.Group("/reading-progress", middlewares.AuthNotGuest, handles.WatchHistoryLimits)
+	reading.POST("/get", handles.GetReadingProgress)
+	reading.POST("/save", handles.SaveReadingProgress)
 	auth.POST("/me/update", handles.UpdateCurrent)
 	// 媒体应用密钥（每个登录用户都可以为自己的客户端签发密钥）
 	auth.GET("/me/appkey/list", handles.ListMediaAppKeys)

@@ -8,6 +8,7 @@
 
 - **[账号收藏](docs/favorites.md)**（`/api/favorites` v1）：收藏文件或目录、筛选和分页查询。收藏按路径保存，打开时重新校验权限。
 - **[视频观看历史](docs/watch-history.md)**（`/api/watch_history` v1）：按账号保存进度，支持跨设备续播；旧会话不能覆盖较新的记录。
+- **[小说阅读进度](docs/reading-progress.md)**：同一账号跨设备续读 TXT，随业务主库一起备份。
 - **全站皮肤**：管理员通过 `site_skin` 选择默认皮肤或「边栏双境」。访客和登录用户通过 `/api/public/settings` 读取同一设置。
 
 ## 开发与配套
