@@ -37,7 +37,7 @@ func favoriteError(c *gin.Context, code int, reason string) {
 	c.JSON(200, gin.H{"code": code, "message": reason, "data": gin.H{"reason": reason}})
 }
 
-func favoritePath(user *model.User, input string) (string, error) {
+func cleanAccountPath(input string) (string, error) {
 	if input == "" || len(input) > 4096 || !utf8.ValidString(input) || strings.ContainsAny(input, "\x00\r\n") || !strings.HasPrefix(input, "/") {
 		return "", errors.New("invalid_path")
 	}
@@ -46,7 +46,14 @@ func favoritePath(user *model.User, input string) (string, error) {
 			return "", errors.New("invalid_path")
 		}
 	}
-	clean := utils.FixAndCleanPath(input)
+	return utils.FixAndCleanPath(input), nil
+}
+
+func favoritePath(user *model.User, input string) (string, error) {
+	clean, err := cleanAccountPath(input)
+	if err != nil {
+		return "", err
+	}
 	if clean == "/" || strings.HasPrefix(clean, "/@") {
 		return "", errors.New("invalid_path")
 	}

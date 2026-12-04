@@ -96,6 +96,10 @@ func Init(e *gin.Engine) {
 	reading := auth.Group("/reading-progress", middlewares.AuthNotGuest, handles.WatchHistoryLimits)
 	reading.POST("/get", handles.GetReadingProgress)
 	reading.POST("/save", handles.SaveReadingProgress)
+	sortPrefs := auth.Group("/folder-sort", middlewares.AuthNotGuest)
+	sortPrefs.POST("/get", handles.GetFolderSort)
+	sortPrefs.POST("/save", handles.SaveFolderSort)
+	sortPrefs.POST("/reset", handles.ResetFolderSort)
 	auth.POST("/me/update", handles.UpdateCurrent)
 	// 媒体应用密钥（每个登录用户都可以为自己的客户端签发密钥）
 	auth.GET("/me/appkey/list", handles.ListMediaAppKeys)
