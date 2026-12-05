@@ -7,9 +7,14 @@ import (
 
 func TestFavoritePathAndAccountRoot(t *testing.T) {
 	u := &model.User{BasePath: "/team"}
-	for _, p := range []string{"/", "/@s/share/file", "/../outside", "/a/../../b", "relative", "/a\x00b"} {
+	for _, p := range []string{"/", "/@s/share/file", "/@Media/video", "/@search", "/../outside", "/a/../../b", "relative", "/a\x00b"} {
 		if _, err := favoritePath(u, p); err == nil {
 			t.Errorf("accepted %q", p)
+		}
+	}
+	for _, ordinary := range []string{"/@search-notes/text.txt", "/@media-archive", "/@sort"} {
+		if p, err := favoritePath(u, ordinary); err != nil || p != "/team"+ordinary {
+			t.Fatalf("ordinary account path %q mapped to %q: %v", ordinary, p, err)
 		}
 	}
 	p, err := favoritePath(u, "/资料/100% #?.txt")

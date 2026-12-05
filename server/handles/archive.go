@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	stdpath "path"
-	"strings"
 
 	"github.com/OpenListTeam/OpenList/v4/internal/archive/tool"
 	"github.com/OpenListTeam/OpenList/v4/internal/conf"
@@ -77,8 +76,8 @@ func FsArchiveMetaSplit(c *gin.Context) {
 		common.ErrorResp(c, err, 400)
 		return
 	}
-	if strings.HasPrefix(req.Path, "/@s") {
-		req.Path = strings.TrimPrefix(req.Path, "/@s")
+	if shared, ok := utils.SplitSharePath(req.Path); ok {
+		req.Path = shared
 		SharingArchiveMeta(c, &req)
 		return
 	}
@@ -160,8 +159,8 @@ func FsArchiveListSplit(c *gin.Context) {
 		return
 	}
 	req.Validate()
-	if strings.HasPrefix(req.Path, "/@s") {
-		req.Path = strings.TrimPrefix(req.Path, "/@s")
+	if shared, ok := utils.SplitSharePath(req.Path); ok {
+		req.Path = shared
 		SharingArchiveList(c, &req)
 		return
 	}

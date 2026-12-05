@@ -24,6 +24,26 @@ func FixAndCleanPath(path string) string {
 	return stdpath.Clean(path)
 }
 
+// SplitSharePath removes the share route segment without consuming ordinary names like /@search-notes.
+func SplitSharePath(path string) (string, bool) {
+	const root = "/@s"
+	if len(path) >= len(root) && strings.EqualFold(path[:len(root)], root) &&
+		(len(path) == len(root) || path[len(root)] == '/') {
+		return path[len(root):], true
+	}
+	return path, false
+}
+
+// IsWorkspacePath identifies the frontend's reserved first path segments. Input is a clean account path.
+func IsWorkspacePath(path string) bool {
+	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	switch strings.ToLower(first) {
+	case "@test", "@login", "@init", "@history", "@favorites", "@manage", "@media", "@s", "@search":
+		return true
+	}
+	return false
+}
+
 // PathAddSeparatorSuffix Add path '/' suffix
 // for example /root => /root/
 func PathAddSeparatorSuffix(path string) string {

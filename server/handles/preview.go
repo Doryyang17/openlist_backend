@@ -16,6 +16,7 @@ import (
 	"github.com/OpenListTeam/OpenList/v4/internal/model"
 	"github.com/OpenListTeam/OpenList/v4/internal/op"
 	"github.com/OpenListTeam/OpenList/v4/internal/preview"
+	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
 	"github.com/OpenListTeam/OpenList/v4/server/common"
 	"github.com/gin-gonic/gin"
 	perrors "github.com/pkg/errors"
@@ -39,7 +40,7 @@ func FsPreview(c *gin.Context) {
 	}
 	// Shared links have their own password/auth model; do not interpret them as
 	// ordinary file-system paths until that model is explicitly supported.
-	if strings.HasPrefix(req.Path, "/@s") {
+	if _, shared := utils.SplitSharePath(req.Path); shared {
 		common.ErrorStrResp(c, "preview unavailable", 422)
 		return
 	}

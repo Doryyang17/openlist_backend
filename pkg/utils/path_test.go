@@ -51,3 +51,18 @@ func TestGetPathHierarchy(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitSharePath(t *testing.T) {
+	for _, tc := range []struct {
+		input, output string
+		share         bool
+	}{
+		{"/@s", "", true}, {"/@s/", "/", true}, {"/@s/id/f.txt", "/id/f.txt", true},
+		{"/@S/id", "/id", true}, {"/@search-notes/f.txt", "/@search-notes/f.txt", false},
+		{"/root/@s/id", "/root/@s/id", false}, {"/@s#notes", "/@s#notes", false},
+	} {
+		if path, share := SplitSharePath(tc.input); path != tc.output || share != tc.share {
+			t.Errorf("SplitSharePath(%q) = %q, %v", tc.input, path, share)
+		}
+	}
+}

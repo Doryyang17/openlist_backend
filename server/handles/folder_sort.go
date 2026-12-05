@@ -4,10 +4,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/OpenListTeam/OpenList/v4/internal/db"
 	"github.com/OpenListTeam/OpenList/v4/internal/model"
+	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
 	"github.com/OpenListTeam/OpenList/v4/server/common"
 	"github.com/gin-gonic/gin"
 )
@@ -27,7 +27,7 @@ func sortTarget(user *model.User, path string) (string, error) {
 		return "", err
 	}
 	// Public sharing is a separate namespace, not relative to the user's root.
-	if clean == "/@s" || strings.HasPrefix(clean, "/@s/") {
+	if _, shared := utils.SplitSharePath(clean); shared {
 		return "", errors.New("invalid_path")
 	}
 	return user.JoinPath(clean)

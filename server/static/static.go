@@ -225,7 +225,7 @@ func Static(r *gin.RouterGroup, noRoute func(handlers ...gin.HandlerFunc)) {
 		}
 		c.Header("Content-Type", "text/html")
 		c.Status(200)
-		if strings.HasPrefix(c.Request.URL.Path, "/@manage") {
+		if first, _, _ := strings.Cut(strings.TrimPrefix(c.Request.URL.Path, "/"), "/"); strings.EqualFold(first, "@manage") {
 			_, _ = c.Writer.WriteString(conf.ManageHtml)
 		} else {
 			_, _ = c.Writer.WriteString(conf.IndexHtml)

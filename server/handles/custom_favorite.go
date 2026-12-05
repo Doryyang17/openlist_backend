@@ -54,7 +54,7 @@ func favoritePath(user *model.User, input string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if clean == "/" || strings.HasPrefix(clean, "/@") {
+	if clean == "/" || utils.IsWorkspacePath(clean) {
 		return "", errors.New("invalid_path")
 	}
 	return user.JoinPath(clean)

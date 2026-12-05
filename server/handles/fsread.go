@@ -64,8 +64,8 @@ func FsListSplit(c *gin.Context) {
 		return
 	}
 	req.Validate()
-	if strings.HasPrefix(req.Path, "/@s") {
-		req.Path = strings.TrimPrefix(req.Path, "/@s")
+	if shared, ok := utils.SplitSharePath(req.Path); ok {
+		req.Path = shared
 		SharingList(c, &req)
 		return
 	}
@@ -268,8 +268,8 @@ func FsGetSplit(c *gin.Context) {
 		common.ErrorResp(c, err, 400)
 		return
 	}
-	if strings.HasPrefix(req.Path, "/@s") {
-		req.Path = strings.TrimPrefix(req.Path, "/@s")
+	if shared, ok := utils.SplitSharePath(req.Path); ok {
+		req.Path = shared
 		SharingGet(c, &req)
 		return
 	}
