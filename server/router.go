@@ -91,6 +91,7 @@ func Init(e *gin.Engine) {
 	rooms.POST("/create", handles.CreateWatchRoom)
 	rooms.POST("/join", handles.JoinWatchRoom)
 	rooms.GET("/state", handles.WatchRoomState)
+	rooms.POST("/media", handles.ChangeWatchRoomMedia)
 	rooms.POST("/update", handles.UpdateWatchRoom)
 	rooms.POST("/leave", handles.LeaveWatchRoom)
 	history := auth.Group("/watch_history", middlewares.AuthNotGuest, handles.WatchHistoryLimits)

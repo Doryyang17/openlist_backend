@@ -84,7 +84,8 @@ func TranscodePlay(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Path string `json:"path" binding:"required"`
+		Path         string `json:"path" binding:"required"`
+		DecisionOnly bool   `json:"decision_only"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ErrorResp(c, err, 400)
@@ -114,9 +115,9 @@ func TranscodePlay(c *gin.Context) {
 		FileName: obj.GetName(),
 		FileSize: obj.GetSize(),
 	})
-	if !dec.NeedTranscode {
+	if req.DecisionOnly || !dec.NeedTranscode {
 		common.SuccessResp(c, gin.H{
-			"transcode": false,
+			"transcode": dec.NeedTranscode,
 			"reason":    dec.Reason,
 		})
 		return

@@ -66,7 +66,29 @@ func TestWatchRoomTimeline(t *testing.T) {
 	if snap := r.snapshot(v, now.Add(3*time.Second)); snap.Playing || snap.Position != 700 {
 		t.Fatal("end", snap)
 	}
-	now = now.Add(time.Minute)
+	now = now.Add(time.Hour)
+	if why := s.withRoom(first.Room, func(r *watchRoom, _ time.Time) string {
+		if !r.waiting {
+			t.Fatal("absent host should be waiting")
+		}
+		if r.changeMedia(v, 1, "/new", 50, false, now) != "forbidden" {
+			t.Fatal("viewer switched media")
+		}
+		if r.changeMedia(host, 1, "/new", 50, false, now) != "" || r.media != 2 || r.position != 0 || r.playing {
+			t.Fatal("switch timeline")
+		}
+		if r.changeMedia(host, 1, "/old", 70, false, now) != "media_changed" {
+			t.Fatal("stale change")
+		}
+		r.update(host, 8, 12, true, false, now)
+		if r.changeMedia(host, 2, "/new", 50, true, now.Add(time.Second)) != "" || r.position != 13 || !r.playing {
+			t.Fatal("refresh lost timeline")
+		}
+		return ""
+	}); why != "" {
+		t.Fatal("room should survive host absence", why)
+	}
+	now = now.Add(roomRetention + time.Second)
 	if why := s.withRoom(first.Room, func(*watchRoom, time.Time) string { t.Fatal("room not expired"); return "" }); why != "room_closed" {
 		t.Fatal(why)
 	}
@@ -178,6 +200,17 @@ func TestWatchRoomHandlers(t *testing.T) {
 	}
 	if c, _, _ := makeReq("state", host, "/", nil); c != 200 {
 		t.Fatal("viewer closed room")
+	}
+	if why := watchRooms.withRoom(snap.Room, func(r *watchRoom, now time.Time) string {
+		return r.changeMedia(host, 1, "/family/next.mp4", 180, false, now)
+	}); why != "" {
+		t.Fatal(why)
+	}
+	if _, why, body := makeReq("state", otherTab, "/", nil); why != "media_changed" || strings.Contains(body, "next.mp4") {
+		t.Fatal("old seat learned the new target", body)
+	}
+	if _, why, _ := makeReq("update", host, "/", map[string]any{"seq": 32, "position": 14, "playing": true, "media": 1}); why != "media_changed" {
+		t.Fatal("late old update", why)
 	}
 	makeReq("leave", host, "/", nil)
 	if _, why, _ := makeReq("state", host, "/", nil); why != "room_closed" {

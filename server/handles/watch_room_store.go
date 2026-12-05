@@ -9,9 +9,10 @@ import (
 )
 
 const (
-	roomCapacity = 6
-	hostGrace    = 15 * time.Second
-	roomLease    = time.Minute
+	roomCapacity  = 6
+	hostGrace     = 15 * time.Second
+	roomLease     = time.Minute // viewer seat
+	roomRetention = 24 * time.Hour
 )
 
 // The invite identifies a room; control belongs to the authenticated browser
@@ -21,25 +22,33 @@ type roomActor struct {
 	session string
 }
 type roomSnapshot struct {
-	Room     string  `json:"room"`
-	Role     string  `json:"role"`
-	Position float64 `json:"position"`
-	Playing  bool    `json:"playing"`
-	Waiting  bool    `json:"waiting"`
-	Revision uint64  `json:"revision"`
-	Seq      uint64  `json:"seq"`
-	Members  int     `json:"members"`
-	Path     string  `json:"path,omitempty"`
+	Media     uint64  `json:"media"`
+	CanResume bool    `json:"can_resume,omitempty"`
+	Room      string  `json:"room"`
+	Role      string  `json:"role"`
+	Position  float64 `json:"position"`
+	Playing   bool    `json:"playing"`
+	Waiting   bool    `json:"waiting"`
+	Revision  uint64  `json:"revision"`
+	Seq       uint64  `json:"seq"`
+	Members   int     `json:"members"`
+	Path      string  `json:"path,omitempty"`
 }
 
 type watchRoom struct {
 	id, target         string
 	host               roomActor
-	viewers            map[roomActor]time.Time
+	viewers            map[roomActor]viewerSeat
+	media              uint64
 	hostSeen, anchor   time.Time
 	position, duration float64
 	playing, waiting   bool
 	seq, revision      uint64
+}
+
+type viewerSeat struct {
+	seen  time.Time
+	media uint64
 }
 
 func (r *watchRoom) at(t time.Time) float64 {
@@ -50,7 +59,7 @@ func (r *watchRoom) at(t time.Time) float64 {
 }
 
 func (r *watchRoom) expire(now time.Time) bool {
-	if now.Sub(r.hostSeen) >= roomLease {
+	if now.Sub(r.hostSeen) >= roomRetention {
 		return true
 	}
 	if !r.waiting && now.Sub(r.hostSeen) >= hostGrace {
@@ -59,7 +68,7 @@ func (r *watchRoom) expire(now time.Time) bool {
 		r.revision++
 	}
 	for a, seen := range r.viewers {
-		if now.Sub(seen) >= roomLease {
+		if now.Sub(seen.seen) >= roomLease {
 			delete(r.viewers, a)
 		}
 	}
@@ -72,7 +81,7 @@ func (r *watchRoom) snapshot(a roomActor, now time.Time) roomSnapshot {
 		role = "host"
 	}
 	pos := r.at(now)
-	return roomSnapshot{Room: r.id, Role: role, Position: pos, Playing: r.playing && pos < r.duration, Waiting: r.waiting, Revision: r.revision, Seq: r.seq, Members: 1 + len(r.viewers)}
+	return roomSnapshot{Media: r.media, CanResume: a != r.host && a.user == r.host.user && r.waiting, Room: r.id, Role: role, Position: pos, Playing: r.playing && pos < r.duration, Waiting: r.waiting, Revision: r.revision, Seq: r.seq, Members: 1 + len(r.viewers)}
 }
 
 type roomRegistry struct {
@@ -114,13 +123,13 @@ func (s *roomRegistry) create(a roomActor, target string, position, duration flo
 	var b [16]byte
 	rand.Read(b[:])
 	id := hex.EncodeToString(b[:])
-	r := &watchRoom{id: id, target: target, host: a, viewers: make(map[roomActor]time.Time), hostSeen: now, anchor: now, position: min(position, duration), duration: duration, playing: playing, revision: 1}
+	r := &watchRoom{id: id, target: target, host: a, viewers: make(map[roomActor]viewerSeat), hostSeen: now, anchor: now, position: min(position, duration), duration: duration, playing: playing, revision: 1, media: 1}
 	s.rooms[id] = r
 	return r.snapshot(a, now), ""
 }
 
 // All callbacks execute under one short in-memory lock. No FS or database call
-// belongs here. An ID never changes its target or gets reused after expiry.
+// belongs here. An expired ID is never reused.
 func (s *roomRegistry) withRoom(id string, fn func(*watchRoom, time.Time) string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -144,7 +153,7 @@ func (r *watchRoom) join(a roomActor, now time.Time) string {
 		if _, ok := r.viewers[a]; !ok && 1+len(r.viewers) >= roomCapacity {
 			return "room_full"
 		}
-		r.viewers[a] = now
+		r.viewers[a] = viewerSeat{now, r.media}
 	}
 	return ""
 }
@@ -171,5 +180,26 @@ func (r *watchRoom) update(a roomActor, seq uint64, pos float64, playing, heartb
 		r.revision++
 	}
 	r.position, r.anchor, r.playing, r.waiting = min(pos, r.duration), now, playing, false
+	return ""
+}
+
+func (r *watchRoom) changeMedia(a roomActor, expected uint64, target string, duration float64, refresh bool, now time.Time) string {
+	if a != r.host {
+		return "forbidden"
+	}
+	if expected != r.media || (refresh && target != r.target) {
+		return "media_changed"
+	}
+	if !finiteSeconds(duration) || duration <= 0 {
+		return "invalid_request"
+	}
+	if refresh {
+		r.position = min(duration, r.at(now))
+	} else {
+		r.position, r.playing = 0, false
+	}
+	r.target, r.duration, r.anchor, r.hostSeen, r.waiting = target, duration, now, now, false
+	r.media++
+	r.revision++
 	return ""
 }
