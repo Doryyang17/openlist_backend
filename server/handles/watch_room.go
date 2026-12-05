@@ -3,10 +3,10 @@ package handles
 import (
 	"encoding/hex"
 	"net/http"
-	"path"
 	"strings"
 	"time"
 
+	"github.com/OpenListTeam/OpenList/v4/internal/conf"
 	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
 	"github.com/OpenListTeam/OpenList/v4/server/common"
 	"github.com/gin-gonic/gin"
@@ -81,7 +81,7 @@ func roomFile(c *gin.Context, target, password string) bool {
 	if !ok {
 		return false
 	}
-	if obj.IsDir() || !strings.EqualFold(path.Ext(obj.GetName()), ".mp4") {
+	if utils.GetObjType(obj.GetName(), obj.IsDir()) != conf.VIDEO {
 		watchRoomError(c, "unsupported_file")
 		return false
 	}
