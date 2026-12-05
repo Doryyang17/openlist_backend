@@ -6,6 +6,8 @@
 
 ## 定制接口
 
+- **[一起看](docs/watch-room.md)**：临时房间同步普通 MP4 的播放、暂停和时间点；成员分别通过自己的账号取流。
+
 - **[账号收藏](docs/favorites.md)**（`/api/favorites` v1）：收藏文件或目录、筛选和分页查询。收藏按路径保存，打开时重新校验权限。
 - **[视频观看历史](docs/watch-history.md)**（`/api/watch_history` v1）：按账号保存进度，支持跨设备续播；旧会话不能覆盖较新的记录。
 - **[小说阅读进度](docs/reading-progress.md)**：同一账号跨设备续读 TXT，随业务主库一起备份。
